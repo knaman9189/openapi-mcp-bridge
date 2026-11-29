@@ -1,0 +1,84 @@
+openapi: 3.0.3
+info:
+  title: Taskboard API
+  version: "1.0"
+  description: A small project-management API used to demo openapi-mcp.
+servers:
+  - url: https://api.taskboard.example/v1
+paths:
+  /projects:
+    get:
+      operationId: listProjects
+      summary: List projects
+      tags: [projects]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 }, description: Max results }
+        - { name: status, in: query, schema: { type: string, enum: [active, archived] } }
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createProject
+      summary: Create a project
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewProject" }
+      responses:
+        "201": { description: Created }
+  /projects/{projectId}:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string }, description: Project ID }
+    get:
+      operationId: getProject
+      summary: Get a project
+      tags: [projects]
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteProject
+      summary: Delete a project and all its tasks
+      tags: [projects, admin]
+      responses:
+        "204": { description: Deleted }
+  /projects/{projectId}/tasks:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string } }
+    get:
+      summary: List tasks in a project
+      tags: [tasks]
+      parameters:
+        - { name: assignee, in: query, schema: { type: string } }
+        - { name: done, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createTask
+      summary: Create a task
+      tags: [tasks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewTask" }
+      responses:
+        "201": { description: Created }
+components:
+  schemas:
+    NewProject:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        description: { type: string }
+    NewTask:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        assignee: { type: string }
+        due: { type: string, format: date }
+        subtasks:
+          type: array
+          items: { $ref: "#/components/schemas/NewTask" }
