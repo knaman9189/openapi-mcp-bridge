@@ -70,6 +70,10 @@ class Executor:
                 continue
             v = args[p.name]
             if p.location == "path":
+                if str(v).strip() in ("", ".", ".."):
+                    # "." and ".." survive quoting and get resolved by the URL parser,
+                    # which would send the call to a different endpoint
+                    raise ToolInputError(f"invalid value for path parameter '{p.name}'")
                 # quote everything, including "/", so a value can't escape its path segment
                 path = path.replace("{" + p.name + "}", quote(str(v), safe=""))
             elif p.location == "query":

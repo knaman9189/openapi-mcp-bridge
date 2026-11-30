@@ -69,6 +69,15 @@ async def test_executor_validates_inputs():
     assert "unknown argument" in (await ex.call(ops["get_project"], {"projectId": "p", "x": 1})).text
 
 
+async def test_dot_segments_cannot_escape_the_path():
+    seen: list[httpx.Request] = []
+    ex = Executor("https://x", client=fake_api(seen))
+    ops = {o.tool_name: o for o in parse_operations(SPEC)}
+    for bad in ("..", ".", " "):
+        assert "invalid value" in (await ex.call(ops["get_project"], {"projectId": bad})).text
+    assert seen == []
+
+
 async def test_mcp_server_end_to_end():
     seen: list[httpx.Request] = []
     ops = parse_operations(SPEC)
