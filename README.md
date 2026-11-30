@@ -17,8 +17,24 @@ Customers increasingly want to use your product **from inside their AI assistant
 | **Least privilege** | `--read-only` exposes only GETs. `--include-tags` / `--exclude-tags` scope what's exposed, for example hiding `admin`. |
 | **Safety hints** | MCP tool annotations: GETs are `readOnlyHint`, DELETEs are `destructiveHint`, so clients can ask the user before destructive calls. |
 | **Credentials** | Read from environment variables only. The model never sees or sets auth headers, and it can't override `Authorization`. |
-| **Injection** | Path params are fully URL-encoded, so `../admin` can't escape its path segment. Redirects aren't followed. |
+| **Injection** | Path params are fully URL-encoded, and `.` / `..` values are rejected, so a value can't escape its path segment. Redirects aren't followed. |
 | **Context-window hygiene** | JSON responses are pretty-printed and truncated past a limit. Non-2xx responses come back as tool errors with the status code. |
+
+## How it works
+
+```mermaid
+flowchart LR
+    S[OpenAPI 3.x spec<br/>file or URL] --> P[Parse operations<br/>resolve refs, filter tags,<br/>read-only mode]
+    P --> T[One MCP tool per operation<br/>JSON schema + safety hints]
+    T --> M[MCP server stdio]
+    A[AI agent<br/>Claude, Cursor, ChatGPT] <--> M
+    M --> V{Validate args<br/>required, unknown, path values}
+    V -- invalid --> E[Tool error, no HTTP call]
+    V -- ok --> H[HTTP request<br/>auth from env, encoded path]
+    H --> API[(Your API)]
+    API --> R[Pretty-printed, truncated response]
+    R --> M
+```
 
 ## Quick start
 
